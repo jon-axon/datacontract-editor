@@ -14,7 +14,9 @@ import { getValueWithPath } from '../store';
  *
  * Property resolution:
  * - Direct property names check context first, then root level
- * - Dotted paths (e.g., 'schema.type') resolve from root yamlParts
+ * - Dotted paths whose first part is a key of context.$scopes (e.g., 'schema.type' in a
+ *   property's condition) resolve in that enclosing object, standard field or custom property
+ * - Other dotted paths resolve from root yamlParts
  *
  * @param {string} condition - Expression string
  * @param {Object} yamlParts - Parsed YAML data (root level)
@@ -137,10 +139,16 @@ function resolveValue(expr, yamlParts, context) {
 	// It's a property reference
 	const propertyPath = trimmed;
 
-	// If path contains a dot and starts with a known level prefix, resolve from root
+	// A dotted path whose first part names an enclosing level in context.$scopes, such as
+	// `schema.type` in a property's condition, resolves in that object: a standard field, or
+	// else one of its custom properties. Any other dotted path resolves from root.
 	// Otherwise, check context first (for local custom properties), then root
 	if (propertyPath.includes('.')) {
-		// Dotted path - resolve from root
+		const [level, ...rest] = propertyPath.split('.');
+		const scope = context?.$scopes?.[level];
+		if (scope && rest.length > 0) {
+			return resolveInScope(scope, rest.join('.'));
+		}
 		return getValueWithPath(yamlParts, propertyPath);
 	}
 
@@ -156,6 +164,23 @@ function resolveValue(expr, yamlParts, context) {
 
 	// Fall back to root level
 	return getValueWithPath(yamlParts, propertyPath);
+}
+
+/**
+ * Resolve a path in an enclosing object: a standard field first, then a custom property of
+ * that name, in either the list or the older object form of `customProperties`.
+ */
+function resolveInScope(scope, path) {
+	const value = getValueWithPath(scope, path);
+	if (value !== undefined) return value;
+	const cp = scope.customProperties;
+	if (Array.isArray(cp)) {
+		return cp.find((item) => item?.property === path)?.value;
+	}
+	if (cp && typeof cp === 'object' && Object.prototype.hasOwnProperty.call(cp, path)) {
+		return cp[path];
+	}
+	return undefined;
 }
 
 /**
