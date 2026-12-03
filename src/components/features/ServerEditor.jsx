@@ -22,6 +22,7 @@ import SchemaDrivenServerFields from './SchemaDrivenServerFields.jsx';
 import { parsePortInput } from '../../lib/serverTypeFields.js';
 import { getSchemaEnumValues } from '../../lib/schemaEnumExtractor.js';
 import { useDocumentSupportsSchemaVersion } from '../../hooks/useSchemaCapability.js';
+import { setCustomProperty } from '../../utils/customProperties.js';
 
 
 const typeOptions = [
@@ -120,31 +121,7 @@ const ServerEditor = ({ serverIndex }) => {
   // Handle custom property changes - stores as array format per ODCS standard
   const updateCustomProperty = useCallback((propName, value) => {
     const currentServer = servers?.[serverIndex] || {};
-    // Convert object format to array format if needed
-    let currentArray;
-    const cp = currentServer.customProperties;
-    if (Array.isArray(cp)) {
-      currentArray = cp;
-    } else if (cp && typeof cp === 'object') {
-      currentArray = Object.entries(cp).map(([k, v]) => ({ property: k, value: v }));
-    } else {
-      currentArray = [];
-    }
-
-    let newCustomProps;
-    if (value === undefined) {
-      const updated = currentArray.filter(item => item.property !== propName);
-      newCustomProps = updated.length > 0 ? updated : undefined;
-    } else {
-      const existingIndex = currentArray.findIndex(item => item.property === propName);
-      if (existingIndex >= 0) {
-        const updated = [...currentArray];
-        updated[existingIndex] = { property: propName, value };
-        newCustomProps = updated;
-      } else {
-        newCustomProps = [...currentArray, { property: propName, value }];
-      }
-    }
+    const newCustomProps = setCustomProperty(currentServer.customProperties, propName, value);
 
     const updatedServers = [...servers];
     updatedServers[serverIndex] = {

@@ -9,6 +9,7 @@ import QuestionMarkCircleIcon from '../ui/icons/QuestionMarkCircleIcon.jsx';
 import { useEditorStore } from '../../store.js';
 import { useCustomization, useIsPropertyHidden, useStandardPropertyOverride } from '../../hooks/useCustomization.js';
 import { CustomSections, UngroupedCustomProperties } from '../ui/CustomSection.jsx';
+import { setCustomProperty } from '../../utils/customProperties.js';
 
 const RolesList = ({ roles = [], onUpdate, className = '', serverName = null }) => {
   const { t } = useTranslation();
@@ -148,30 +149,7 @@ const RoleItem = ({ roleItem, index, updateRole, removeRole, roleInputRefs, sibl
 
   // Handle custom property changes - stores as array format per ODCS standard
   const updateCustomProperty = useCallback((propName, value) => {
-    // Convert object format to array format if needed
-    let currentArray;
-    const cp = roleItem.customProperties;
-    if (Array.isArray(cp)) {
-      currentArray = cp;
-    } else if (cp && typeof cp === 'object') {
-      currentArray = Object.entries(cp).map(([k, v]) => ({ property: k, value: v }));
-    } else {
-      currentArray = [];
-    }
-
-    if (value === undefined) {
-      const updated = currentArray.filter(item => item.property !== propName);
-      updateRole(index, 'customProperties', updated.length > 0 ? updated : undefined);
-    } else {
-      const existingIndex = currentArray.findIndex(item => item.property === propName);
-      if (existingIndex >= 0) {
-        const updated = [...currentArray];
-        updated[existingIndex] = { property: propName, value };
-        updateRole(index, 'customProperties', updated);
-      } else {
-        updateRole(index, 'customProperties', [...currentArray, { property: propName, value }]);
-      }
-    }
+    updateRole(index, 'customProperties', setCustomProperty(roleItem.customProperties, propName, value));
   }, [roleItem.customProperties, index, updateRole]);
 
   return (

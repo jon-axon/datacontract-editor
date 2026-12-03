@@ -34,6 +34,7 @@ import {isStandardSectionEmpty} from '../../lib/customContentAnchors.js';
 import {useDefinition} from '../../hooks/useDefinition.js';
 import PhysicalTypeCombobox from '../ui/TypeSelector/PhysicalTypeCombobox.jsx';
 import {useActiveServerType} from '../../hooks/useActiveServerType.js';
+import { setCustomProperty } from '../../utils/customProperties.js';
 
 // Number of values that are actually set: non-empty strings/arrays/objects,
 // numbers, and `true` (a `false` flag is the default and doesn't count).
@@ -175,30 +176,7 @@ const PropertyDetailsPanel = ({ property, propertyPath, onUpdate, onDelete, focu
 
   // Handle custom property changes - stores as array format per ODCS standard
   const updateCustomProperty = useCallback((propName, value) => {
-    // Convert object format to array format if needed
-    let currentArray;
-    const cp = property.customProperties;
-    if (Array.isArray(cp)) {
-      currentArray = cp;
-    } else if (cp && typeof cp === 'object') {
-      currentArray = Object.entries(cp).map(([k, v]) => ({ property: k, value: v }));
-    } else {
-      currentArray = [];
-    }
-
-    if (value === undefined) {
-      const updated = currentArray.filter(item => item.property !== propName);
-      onUpdate('customProperties', updated.length > 0 ? updated : undefined);
-    } else {
-      const existingIndex = currentArray.findIndex(item => item.property === propName);
-      if (existingIndex >= 0) {
-        const updated = [...currentArray];
-        updated[existingIndex] = { property: propName, value };
-        onUpdate('customProperties', updated);
-      } else {
-        onUpdate('customProperties', [...currentArray, { property: propName, value }]);
-      }
-    }
+    onUpdate('customProperties', setCustomProperty(property.customProperties, propName, value));
   }, [property.customProperties, onUpdate]);
 
   const relationshipTypeOptions = useMemo(() => {

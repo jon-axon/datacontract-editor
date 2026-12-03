@@ -10,6 +10,7 @@ import { useCustomization, useIsPropertyHidden, useStandardPropertyOverride, con
 import { CustomSections, UngroupedCustomProperties } from '../components/ui/CustomSection.jsx';
 import { StableIdAdvancedSection } from '../components/ui/StableIdField.jsx';
 import { useTranslation } from 'react-i18next';
+import { setCustomProperty } from '../utils/customProperties.js';
 
 // Support Item component with customization support
 const SupportItem = ({ item, index, onUpdate, onRemove, toolOptions, scopeOptions, siblingIds }) => {
@@ -74,30 +75,7 @@ const SupportItem = ({ item, index, onUpdate, onRemove, toolOptions, scopeOption
 
   // Handle custom property changes - stores as array format per ODCS standard
   const updateCustomProperty = useCallback((propName, value) => {
-    // Convert object format to array format if needed
-    let currentArray;
-    const cp = item.customProperties;
-    if (Array.isArray(cp)) {
-      currentArray = cp;
-    } else if (cp && typeof cp === 'object') {
-      currentArray = Object.entries(cp).map(([k, v]) => ({ property: k, value: v }));
-    } else {
-      currentArray = [];
-    }
-
-    if (value === undefined) {
-      const updated = currentArray.filter(i => i.property !== propName);
-      onUpdate(index, 'customProperties', updated.length > 0 ? updated : undefined);
-    } else {
-      const existingIndex = currentArray.findIndex(i => i.property === propName);
-      if (existingIndex >= 0) {
-        const updated = [...currentArray];
-        updated[existingIndex] = { property: propName, value };
-        onUpdate(index, 'customProperties', updated);
-      } else {
-        onUpdate(index, 'customProperties', [...currentArray, { property: propName, value }]);
-      }
-    }
+    onUpdate(index, 'customProperties', setCustomProperty(item.customProperties, propName, value));
   }, [item.customProperties, index, onUpdate]);
 
   return (
