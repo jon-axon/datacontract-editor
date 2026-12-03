@@ -21,7 +21,7 @@ import EnumValuesEditor from '../ui/EnumValuesEditor.jsx';
 import { useSchemaProperty } from '../../hooks/useSchemaCapability.js';
 import Tooltip from '../ui/Tooltip.jsx';
 import {SparkleButton} from '../../ai/index.js';
-import {useEditorStore} from '../../store.js';
+import {useEditorStore, getValueWithPath} from '../../store.js';
 import {getSchemaEnumValues} from '../../lib/schemaEnumExtractor.js';
 import {logicalTypeUpdates} from '../../lib/logicalTypeUpdates.js';
 import {countCustomQualityCheckProblems} from '../../utils/customQualityChecks.js';
@@ -171,7 +171,9 @@ const PropertyDetailsPanel = ({ property, propertyPath, onUpdate, onDelete, focu
     classification: property.classification,
     criticalDataElement: property.criticalDataElement,
     ...customPropertiesLookup,
-  }), [property, customPropertiesLookup]);
+    // The schema this property belongs to, so that a condition such as `schema.type` reads it
+    $scopes: { schema: getValueWithPath(yamlParts, propertyPath?.match(/^schema\[\d+\]/)?.[0]) },
+  }), [property, customPropertiesLookup, yamlParts, propertyPath]);
 
   // Handle custom property changes - stores as array format per ODCS standard
   const updateCustomProperty = useCallback((propName, value) => {
