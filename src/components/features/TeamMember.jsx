@@ -9,6 +9,7 @@ import { StableIdAdvancedSection } from '../ui/StableIdField.jsx';
 import { useEditorStore } from '../../store.js';
 import { useCustomization, useIsPropertyHidden, useStandardPropertyOverride } from '../../hooks/useCustomization.js';
 import { CustomSections, UngroupedCustomProperties } from '../ui/CustomSection.jsx';
+import { setCustomProperty } from '../../utils/customProperties.js';
 
 /**
  * TeamMember component for displaying and editing a single team member
@@ -65,30 +66,7 @@ const TeamMember = ({ member, index, onUpdate, onRemove, siblingIds = [] }) => {
 
   // Handle custom property changes - stores as array format per ODCS standard
   const updateCustomProperty = useCallback((propName, value) => {
-    // Convert object format to array format if needed
-    let currentArray;
-    const cp = member.customProperties;
-    if (Array.isArray(cp)) {
-      currentArray = cp;
-    } else if (cp && typeof cp === 'object') {
-      currentArray = Object.entries(cp).map(([k, v]) => ({ property: k, value: v }));
-    } else {
-      currentArray = [];
-    }
-
-    if (value === undefined) {
-      const updated = currentArray.filter(item => item.property !== propName);
-      onUpdate(index, 'customProperties', updated.length > 0 ? updated : undefined);
-    } else {
-      const existingIndex = currentArray.findIndex(item => item.property === propName);
-      if (existingIndex >= 0) {
-        const updated = [...currentArray];
-        updated[existingIndex] = { property: propName, value };
-        onUpdate(index, 'customProperties', updated);
-      } else {
-        onUpdate(index, 'customProperties', [...currentArray, { property: propName, value }]);
-      }
-    }
+    onUpdate(index, 'customProperties', setCustomProperty(member.customProperties, propName, value));
   }, [member.customProperties, index, onUpdate]);
 
   return (

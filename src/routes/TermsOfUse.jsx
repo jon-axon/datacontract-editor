@@ -9,6 +9,7 @@ import { SparkleButton } from '../ai/index.js';
 import { useShallow } from "zustand/react/shallow";
 import { useCustomization, useStandardPropertyOverride, useIsPropertyHidden } from '../hooks/useCustomization.js';
 import { CustomSections, UngroupedCustomProperties } from '../components/ui/CustomSection.jsx';
+import { setCustomProperty } from '../utils/customProperties.js';
 
 const TermsOfUse = () => {
 	const { t } = useTranslation();
@@ -44,29 +45,7 @@ const TermsOfUse = () => {
 
 	// Handle custom property changes - stores as array format per ODCS standard
 	const updateCustomProperty = useCallback((property, value) => {
-		const currentProps = description?.customProperties;
-		let currentArray;
-		if (Array.isArray(currentProps)) {
-			currentArray = currentProps;
-		} else if (currentProps && typeof currentProps === 'object') {
-			currentArray = Object.entries(currentProps).map(([k, v]) => ({ property: k, value: v }));
-		} else {
-			currentArray = [];
-		}
-
-		if (value === undefined) {
-			const updated = currentArray.filter(item => item.property !== property);
-			setYamlValue('description.customProperties', updated.length > 0 ? updated : undefined);
-		} else {
-			const existingIndex = currentArray.findIndex(item => item.property === property);
-			if (existingIndex >= 0) {
-				const updated = [...currentArray];
-				updated[existingIndex] = { property, value };
-				setYamlValue('description.customProperties', updated);
-			} else {
-				setYamlValue('description.customProperties', [...currentArray, { property, value }]);
-			}
-		}
+		setYamlValue('description.customProperties', setCustomProperty(description?.customProperties, property, value));
 	}, [description?.customProperties, setYamlValue]);
 
 	// Build context for condition evaluation

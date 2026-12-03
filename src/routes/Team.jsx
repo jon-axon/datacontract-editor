@@ -15,6 +15,7 @@ import ValidatedInput from '../components/ui/ValidatedInput.jsx';
 import ValidatedTextarea from '../components/ui/ValidatedTextarea.jsx';
 import { ValidatedCombobox } from '../components/ui/index.js';
 import { useTranslation } from 'react-i18next';
+import { setCustomProperty } from '../utils/customProperties.js';
 
 const Team = () => {
   const { t } = useTranslation();
@@ -110,30 +111,7 @@ const Team = () => {
 
   // Handle custom property changes - stores as array format per ODCS standard
   const updateCustomProperty = useCallback((propName, value) => {
-    // Convert object format to array format if needed
-    let currentArray;
-    const cp = team?.customProperties;
-    if (Array.isArray(cp)) {
-      currentArray = cp;
-    } else if (cp && typeof cp === 'object') {
-      currentArray = Object.entries(cp).map(([k, v]) => ({ property: k, value: v }));
-    } else {
-      currentArray = [];
-    }
-
-    if (value === undefined) {
-      const updated = currentArray.filter(item => item.property !== propName);
-      updateTeamField('customProperties', updated.length > 0 ? updated : undefined);
-    } else {
-      const existingIndex = currentArray.findIndex(item => item.property === propName);
-      if (existingIndex >= 0) {
-        const updated = [...currentArray];
-        updated[existingIndex] = { property: propName, value };
-        updateTeamField('customProperties', updated);
-      } else {
-        updateTeamField('customProperties', [...currentArray, { property: propName, value }]);
-      }
-    }
+    updateTeamField('customProperties', setCustomProperty(team?.customProperties, propName, value));
   }, [team?.customProperties, updateTeamField]);
 
   // Update members array
