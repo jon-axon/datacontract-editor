@@ -1,4 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+// The store creates the local file storage backend on import, which feature-detects on window.
+vi.hoisted(() => {
+  globalThis.window ??= {};
+});
+
 import { evaluateCondition } from './conditionEvaluator.js';
 
 const yamlParts = {
